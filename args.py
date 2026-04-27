@@ -6,8 +6,8 @@ from pathlib import Path
 
 import torch
 
-csv_dir = Path("F:/data/CSVs")
-out_dir = Path("F:/sessions")
+csv_dir = Path("data/CSVs")
+out_dir = Path("sessions")
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 

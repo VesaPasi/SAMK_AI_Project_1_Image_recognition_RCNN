@@ -2,6 +2,7 @@
 ## and execution of training epochs, ensuring optimal performance
 
 import os
+from pathlib import Path
 import torch
 import torch.optim as optim
 from torchvision.ops import box_iou
@@ -59,6 +60,10 @@ def train_model(model, train_loader, val_loader, args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model.to(device)
     preview_shown = False
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    best_model_path = out_dir / "best_model.pt"
+    best_val_score = float("-inf")
 
     optimizer = optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.wd)
     
@@ -100,6 +105,18 @@ def train_model(model, train_loader, val_loader, args):
         metrics['train_loss'].append(train_loss)
         metrics['val_loss'].append(val_loss)
         metrics['val_score'].append(val_score)
+
+        if val_score > best_val_score:
+            best_val_score = val_score
+            torch.save({
+                'epoch': epoch + 1,
+                'model_state_dict': model.state_dict(),
+                'optimizer_state_dict': optimizer.state_dict(),
+                'val_loss': val_loss,
+                'val_score': val_score,
+                'args': vars(args),
+            }, best_model_path)
+            print(f"Saved new best model to {best_model_path} (val score: {val_score:.4f})")
         
         print(f"Epoch {epoch + 1}/{args.epochs}, Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}, Val Score: {val_score:.4f}")
     
